@@ -2,7 +2,7 @@
 title: "Plot Performance"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Plot performances results}
+  %\VignetteIndexEntry{Plot Performance}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -118,6 +118,7 @@ nodedists <- "balanced"
 results_directory <- here("results")
 
 merged_simus <- merge_mb_scores(results_directory, p = p, d = d, mp = mp, node_dists = "balanced")
+merged_simus <- merge_mb_scores(results_directory, p = p, d = d, mp = mp, node_dists = c("G","P","B","M"))
 
 plot_compare_mb(merged_simus, results_dir = results_directory, save_figure = TRUE)
 ```

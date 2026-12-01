@@ -169,7 +169,7 @@ merge_mb_scores <- function(results_dir, p = NULL, d = NULL, mp = NULL, node_dis
     mb_val   <- as.numeric(sub("^MB_", "", mb_match))
     
     node_match  <- regmatches(name_data, regexpr("(?<=^|_)node_[^_]+(?=_|$)", name_data, perl = TRUE))
-    node_val <- sub("^node", "", node_match) 
+    node_val <- sub("^node_", "", node_match) 
     
     g_match  <- regmatches(name_data, regexpr("graph[0-9]+$", name_data))
     graph_id <- sub("^graph", "", g_match) 
@@ -177,7 +177,7 @@ merge_mb_scores <- function(results_dir, p = NULL, d = NULL, mp = NULL, node_dis
     if (!is.null(p) && !(p_val == p)) next
     if (!is.null(d) && !(d_code == d_formatted)) next
     if (!is.null(mp) && !(mp_val == mp)) next
-    if (!is.null(node_dists) && !(nd_val == node_dists)) next
+    if (!is.null(node_dists) && !(nd_val %in% node_dists)) next
     if (!is.null(target_node) && !(node_val == target_node)) next
     if (!is.null(mb_size) && !(mb_val == mb_size)) next
     
@@ -783,6 +783,7 @@ plot_compare_mp <- function(scores, results_dir = NULL, save_figure = FALSE){
     "parents"  = "#009E73",
     "mb"       = "#D55E00"
   )
+  dist_levels <- c("Balanced", "Gaussian", "Poisson", "Binomial", "Multinomial")
   
   id_cols <- c("evidence", "node", "node_type", "graph", "p", "d", "node_dists")
   id_cols <- intersect(id_cols, names(scores))
@@ -992,6 +993,7 @@ plot_compare_mp_time <- function(scores, results_dir = NULL, save_figure = FALSE
     "parents"  = "#009E73",
     "mb"       = "#D55E00"
   )
+  dist_levels <- c("Balanced", "Gaussian", "Poisson", "Binomial", "Multinomial")
   
   scores <- scores %>%
     mutate(
@@ -1236,6 +1238,178 @@ plot_compare_mb <- function(scores, results_dir = NULL, save_figure = FALSE){
     ggsave(
       filename = paste0(fig_dir,"/scores_p_",p_val,"_d_",gsub('[.]','',d_val),"_mp_",mp_val,"_MB.pdf"),
       plot = final_mb_plot,
+      device = "pdf",
+      width = 12,        # Width in inches
+      height = 7.5,      # Height in inches
+      units = "in",
+      dpi = 300          # Sharp rendering resolution
+    )
+  }
+}
+
+#' Plot Node-Level Prediction Performance on the FCV Dataset
+#'
+#' Generates a side-by-side comparison of prediction scores (panel A) and
+#' classification accuracy for discrete nodes (panel B) across evidence sets 
+#'
+#' @param scores A `data.frame` of combined evaluation scores for the FCV dataset
+#' @param results_dir Character scalar giving the path to the results directory.
+#'   Required when `save_figure = TRUE`, figures are written to
+#'   `<results_dir>/figures`. Default is `NULL`.
+#' @param save_figure Logical scalar. If `TRUE`, saves the combined figure as a
+#'   PDF (`12 x 7.5` inches, `300` dpi) inside `<results_dir>/figures`. Default
+#'   is `FALSE`.
+#'
+#'
+#' @importFrom dplyr mutate group_by summarise filter
+#' @importFrom ggplot2 ggplot aes geom_ribbon geom_line geom_point facet_wrap
+#'   as_labeller expand_limits scale_x_discrete scale_y_continuous
+#'   scale_color_manual scale_fill_manual theme_minimal theme element_text
+#'   element_rect element_blank labs margin ggsave
+#' @importFrom patchwork plot_layout plot_annotation
+#' @importFrom stats sd
+#' @importFrom ggh4x facetted_pos_scales
+#' @export
+#'
+plot_FCV <- function(scores, results_dir = NULL, save_figure = FALSE){
+  evidence_labels <- c(
+    "none"     = "No evidence",
+    "children"  = "Children",
+    "spouses" = "Spouses",
+    "parents"  = "Parents",
+    "mb"       = "Full Markov blanket"
+  )
+  evidence_colors <- c(
+    "none"     = "#999999",
+    "children"  = "#0072B2",
+    "spouses" = "#E69F00",
+    "parents"  = "#009E73",
+    "mb"       = "#D55E00"
+  )
+  
+  scores <- scores %>%
+    mutate(
+      evidence = factor(evidence, levels = c("none", "children", "spouses", "parents", "mb")),
+      node_type = factor(node_type, levels = c("gaussian", "binomial", "poisson", "multinomial")
+    )
+  )
+  
+  panel_caps <- scores %>%
+    group_by(node_type, evidence) %>%
+    summarise(
+      upper_whisker = tryCatch(boxplot.stats(score)$stats[5], error = function(e) max(score, na.rm = TRUE)),
+      .groups = "drop"
+    ) %>%
+    group_by(node_type) %>%
+    summarise(
+      # Take the maximum whisker across all scenarios and methods, plus 20% breathing room
+      ymax = max(upper_whisker, na.rm = TRUE) * 1.2
+    ) %>%
+    arrange(node_type) # Ensures exact alignment with ggplot's alphabetical panel order
+  
+  panel_scales <- purrr::map2(panel_caps$node_type, panel_caps$ymax, function(nt, mx) {
+    scale_y_continuous(limits = c(0, mx), oob = scales::squish, trans="pseudo_log")
+  })
+
+  pd <- position_dodge(width = 0.8)
+  
+  plot_scores <- ggplot(scores, aes(x = node, y = score, color = evidence)) +
+    geom_linerange(
+      aes(ymin = 0, ymax = score),
+      position = pd,
+      linewidth = 0.5,
+      alpha = 0.6
+    ) +
+    geom_point(position = pd, size=2.5) +
+    # IMPORTANT: scales = "free" drops empty categories and keeps only relevant pairs
+    facet_wrap(~ node_type, scales = "free", ncol = 2, labeller = as_labeller(c(
+      gaussian = "Gaussian (MSE)",
+      binomial = "Binomial (Brier score)",
+      poisson = "Poisson (Deviance)",
+      multinomial = "Multinomial (Brier score)"
+    ))) +
+    facetted_pos_scales(y = panel_scales) +
+    scale_color_manual(
+      values = evidence_colors,
+      breaks = names(evidence_labels),
+      labels = evidence_labels
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(
+      strip.text = element_text(face = "bold", size = 11),
+      panel.border = element_rect(color = "grey85", fill = NA, linewidth = 0.8),
+      axis.text.x = element_text(angle = 25, hjust = 1, size = 9),
+      panel.grid.major.x = element_line(color = "grey95"), # Cleaner vertical separation
+      legend.title = element_blank(),
+      panel.grid.minor = element_blank()
+    ) +
+    labs(
+      title = "A) Prediction scores",
+      x = NULL,
+      y = "Score (lower is better)"
+    ) 
+  
+  accuracy_data <- scores %>%
+    filter(grepl("binomial|multinomial", node_type))
+  
+  plot_accuracy <- ggplot(accuracy_data, aes(x = node, y = accuracy, color = evidence)) +
+    geom_linerange(
+      aes(ymin = 0, ymax = accuracy),
+      position = pd,
+      linewidth = 0.5,
+      alpha = 0.6
+    ) +
+    geom_point(position = pd, size=2.5) +
+    
+    # Group the discrete accuracies vertically
+    facet_wrap(~ node_type, scales = "free_x", ncol = 1, labeller = as_labeller(c(
+      binomial = "Binomial",
+      multinomial = "Multinomial"
+    ))) +
+    
+    scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.2)) +
+    scale_color_manual(
+      values = evidence_colors,
+      breaks = names(evidence_labels),
+      labels = evidence_labels
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(
+      strip.text = element_text(face = "bold", size = 11),
+      panel.border = element_rect(color = "grey85", fill = NA, linewidth = 0.8),
+      axis.text.x = element_text(angle = 25, hjust = 1, size = 9),
+      panel.grid.major.x = element_line(color = "grey95"),
+      legend.title = element_blank(),
+      panel.grid.minor = element_blank()
+    )+
+    labs(
+      title = "B) Classification accuracy",
+      x = NULL,
+      y = "Accuracy rate (higher is better)",
+    ) 
+  
+  final_plot <- (plot_scores | plot_accuracy) +
+    plot_layout(widths = c(1.8, 1), guides = "collect")+
+    plot_annotation(
+      title = "Performance Evaluation on the data set FCV",
+      theme = theme(
+        plot.title = element_text(size = 16, face = "bold", hjust = 0.5, margin = margin(b = 4))
+      )
+    ) & theme(
+      legend.position = "bottom",
+      legend.direction = "horizontal"
+    )
+  
+  print(final_plot)
+  
+  if (save_figure){
+    fig_dir <- file.path(results_dir, "figures")
+    if (!dir.exists(fig_dir)) {
+      dir.create(fig_dir, recursive = TRUE)
+    }
+    ggsave(
+      filename = paste0(fig_dir,"/scores_FCV.pdf"),
+      plot = final_plot,
       device = "pdf",
       width = 12,        # Width in inches
       height = 7.5,      # Height in inches
