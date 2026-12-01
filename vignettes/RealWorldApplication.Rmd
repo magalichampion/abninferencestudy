@@ -1,0 +1,154 @@
+---
+title: "Real-world Application on FCV data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Real-world Application on FCV Data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(abninferencestudy)
+library(abn)
+```
+
+In this vignette, we present the real-world application on the `FCV` dataset. 
+
+```{r}
+# load the dataset
+data("FCV")
+dists <- list("FCV"="binomial",
+              "FHV_1"="binomial",
+              "C_felis"="binomial",
+              "M_felis"="binomial",
+              "B_bronchiseptica"="binomial",
+              "FeLV"="binomial",
+              "FIV"="binomial",
+              "Gingivostomatitis"="binomial",
+              "URTD"="binomial",
+              "Vaccinated"="binomial",
+              "Pedigree"="binomial",
+              "Outdoor"="binomial",
+              "Sex"="multinomial",
+              "GroupSize"="poisson",
+              "Age"="gaussian")
+FCV <- FCV[,names(dists)]
+```
+
+We then use `ABN` to learn the DAG and fit the model parameters.
+
+```{r}
+rngSEED <- 12345L
+set.seed(rngSEED)
+
+cacheMLE <- buildScoreCache(data.df = FCV,
+                             data.dists = dists,
+                             method = "mle",
+                             centre = TRUE,
+                             max.parents = length(FCV)-1)
+
+dagMP <- mostProbable(score.cache = cacheMLE, prior.choice = 1, score="bic")
+plot(dagMP)
+
+coef <- fitAbn(dagMP, method="mle")
+```
+
+We then inspect model predictions for `FCV` under different evidence configurations alongside the corresponding empirical proportions.
+
+```{r}
+predictions <- predict(object = coef, data = FCV, hypothesis = "FCV", evidence = NULL)
+predictions$prediction_hypothesis
+
+predictions <- predict(object = coef, data = FCV, hypothesis = "FCV", 
+                       evidence = list("Vaccinated"="0"))
+predictions$prediction_hypothesis
+
+predictions <- predict(object = coef, data = FCV, hypothesis = "FCV", 
+                       evidence = list("Vaccinated"="0","Gingivostomatitis"=1))
+predictions$prediction_hypothesis
+
+prop.table(table(FCV[which(FCV$Vaccinated=="0"),"FCV"]))
+prop.table(table(FCV[intersect(which(FCV$Vaccinated=="0"),which(FCV$Gingivostomatitis==1)),"FCV"]))
+```
+
+We remove isolated nodes from the learned DAG, run local upstream-downstream inference across the five evidence configurations (`none`, `parents`, `children`, `spouses`, and `mb`), and save the resulting predictions and performance scores.
+
+```{r}
+DAG <- graph_from_adjacency_matrix(t(dagMP$dag))
+isolated_nodes <- V(DAG)[degree(DAG)==0]
+DAG_clean <- delete_vertices(DAG,V(DAG)[degree(DAG)==0])
+
+dists_clean <- dists[names(V(DAG_clean))]
+mycoefs_clean <- coef$coef[names(V(DAG_clean))]
+mse_clean <- coef$mse[names(V(DAG_clean))]
+
+evidence_type_list <- c("none","parents", "children", "spouses", "mb")
+dataset <- list(data=FCV[,names(V(DAG_clean))], DAG = DAG_clean, dists=dists_clean, mycoefs = mycoefs_clean, mse = mse_clean)
+
+possible_inference <- purrr::possibly(
+      function(ev) RunABN_inference(dataset = dataset, evidence_type = ev, rngSEED = rngSEED),
+      otherwise = NULL
+)
+
+abninferenceobj <- tryCatch(
+  {
+    res <- purrr::map(evidence_type_list, possible_inference)
+    names(res) <- evidence_type_list
+    res
+  },
+    error = function(e) {
+      message("Error in inference for FCV: ", e$message)
+      NULL
+    }
+)
+
+elapsed_vec <- vapply(
+  evidence_type_list,
+  function(ev) {
+    res <- abninferenceobj[[ev]]
+    if (is.null(res) || is.null(res$timing)) NA_real_ else as.numeric(res$timing)
+  },
+  numeric(1)
+)
+names(elapsed_vec) <- evidence_type_list
+
+abn_inference_FCV <- list(
+  none     = if (!is.null(abninferenceobj[["none"]])) abninferenceobj[["none"]]$predictions else NULL,
+  parents  = if (!is.null(abninferenceobj[["children"]])) abninferenceobj[["parents"]]$predictions else NULL,
+  children = if (!is.null(abninferenceobj[["spouses"]])) abninferenceobj[["children"]]$predictions else NULL,
+  spouses  = if (!is.null(abninferenceobj[["parents"]])) abninferenceobj[["spouses"]]$predictions else NULL,
+  mb       = if (!is.null(abninferenceobj[["mb"]])) abninferenceobj[["mb"]]$predictions else NULL,
+  time     = elapsed_vec
+)
+save(list = pred_obj_name, file = file.path(here("results"),"abn_inference_FCV.Rdata"), compress = "xz")
+
+results <- purrr::map(
+  evidence_type_list,
+  function(ev) {
+    EvaluatePerf(
+      observed  = FCV[, names(V(DAG_clean)),drop=FALSE],
+      predicted = abn_inference_FCV[[ev]],
+      dists     = dists_clean
+    )
+  })
+names(results) <- evidence_type_list
+Scores_FCV <- dplyr::bind_rows(results, .id = "evidence")
+
+comp_time <- abn_inference_FCV$time[evidence_type_list]
+Scores_FCV$comp_time <- as.numeric(comp_time[Scores_FCV$evidence])
+save(Scores_FCV, file = file.path(here("results"),"Scores_FCV.Rdata"))
+```
+
+Finally, we visualize the node-level prediction scores and classification accuracies across the five evidence configurations.
+
+```{r}
+plot_FCV(Scores_FCV, results_dir = here("results"), save_figure = TRUE)
+```
+
