@@ -118,7 +118,7 @@ data_dir <- here("data")
 evidence_type_list <- c("none", "children", "spouses", "parents", "mb") 
 
 for (filename in file_names){
-  name_data <- sub("\\.RData$", "", filename) # remove the .RData suffix
+  name_data <- sub("\\.RData$", "", filename, ignore.case = TRUE) # remove the .RData suffix
   name_data <- sub("^abn_inference_", "", name_data) # remove the abn_inference prefix
 
   # check if scores already exist
