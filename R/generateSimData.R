@@ -289,7 +289,7 @@ simulateABNdata <- function(n, p, nodedists, d, max_parents, magnitude = NULL, M
 #'
 #' @param p_distrib List specifying the number of nodes per distribution
 #'    and multinomial levels.
-#' @param max_parents. Numeric. Maximal number of parents in the graph.
+#' @param max_parents Numeric. Maximal number of parents in the graph.
 #' @param d Numeric. Density level (proportion of edges to keep in the graph, between 0 and 1).
 #' @param nbr_graphs Integer. Number of random DAGs to generate.
 #' @param MB List. Controls Markov blanket size restrictions. Contains \code{MB_size} (desired size) 
@@ -431,7 +431,7 @@ generate_RandomDAGs <- function(p_distrib, max_parents, d, nbr_graphs, MB = list
 #' @details
 #' Checks include:
 #' \itemize{
-#'   \item Connectivity constraint: Ensures the density \code{d} yields enough edges to guarantee a connected graph ($\ge p - 1$ edges).
+#'   \item Connectivity constraint: Ensures the density \code{d} yields enough edges to guarantee a connected graph ($>= p - 1$ edges).
 #'   \item Parent capacity constraint: Verifies that the required number of edges does not exceed the maximum capacity imposed by \code{max_parents}.
 #'   \item Lower-triangular geometry limit: Checks that the edge count does not exceed the absolute maximum capacity of the lower-triangular adjacency matrix layout.
 #'   \item Valid parameter range: Ensures that \code{max_parents} does not exceed \code{p - 1}.
