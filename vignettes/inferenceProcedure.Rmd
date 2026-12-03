@@ -613,6 +613,12 @@ for (mb in mb_range){
         out_file <- file.path(results_dir, paste0("abn_inference_", name_data, ".RData"))
         
         # Check if results already exist
+        if (file.exists(out_file)) {
+          message("Inference already exists for ", name_data, ". Skipping.")
+          next
+        }
+              
+        # Load the data
         if (!file.exists(in_file)) {
           message("Input file not found: ", name_data, ". Skipping.")
           next

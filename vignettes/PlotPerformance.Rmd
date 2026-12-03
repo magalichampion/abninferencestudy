@@ -16,6 +16,7 @@ knitr::opts_chunk$set(
 
 ```{r setup}
 library(abninferencestudy)
+library(here)
 ```
 
 # Merge simulation results
@@ -40,7 +41,7 @@ merged_simus <- merge_scores(results_dir, p = p, d = d, mp = mp)
 
 In Figure 1, we fix `p`, `d`, and `mp`, and we plot the effect of the distribution settings on the performance.
 
-```{r}
+```{r, eval=FALSE}
 p <- 12
 d <- 0.4
 mp <- 5
@@ -55,7 +56,7 @@ plot_compare_distributions(merged_simus, results_dir = results_directory, save_f
 
 In Figure 2, we fix `d` and `mp`, and we plot the effect of the number of nodes on the performance.
 
-```{r}
+```{r, eval=FALSE}
 d <- 0.4
 mp <- 5
 results_directory <- here("results")
@@ -69,7 +70,7 @@ plot_compare_p(merged_simus, results_dir = results_directory, save_figure = TRUE
 
 In Figure 3, we fix `p` and `mp`, and we plot the effect of the density on the performance.
 
-```{r}
+```{r, eval=FALSE}
 p <- 16
 mp <- 6
 results_directory <- here("results")
@@ -83,7 +84,7 @@ plot_compare_d(merged_simus, results_dir = results_directory, save_figure = TRUE
 
 In Figure 4, we fix `p` and `d`, and we plot the effect of the maximal number of parents on the performance.
 
-```{r}
+```{r, eval=FALSE}
 p <- 16
 d <- 0.2
 results_directory <- here("results")
@@ -95,7 +96,7 @@ plot_compare_mp(merged_simus, results_dir = results_directory, save_figure = TRU
 
 In Figure 5, we show the effect of the maximal number of parents on the computational time.
 
-```{r}
+```{r, eval=FALSE}
 p <- 16
 d <- 0.2
 results_directory <- here("results")
@@ -110,7 +111,7 @@ plot_compare_mp_time(merged_simus, results_dir = results_directory, save_figure 
 
 In Figure 6, we fix `p`, `d`, `mp`, and `nodedists`, and we plot the effect of the Markov blanket size on the performance.
 
-```{r}
+```{r, eval=FALSE}
 p <- 12
 d <- 0.4
 mp <- 5

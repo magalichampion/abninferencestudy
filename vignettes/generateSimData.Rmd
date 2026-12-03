@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include=FALSE}
+```{r, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
@@ -20,10 +20,11 @@ knitr::opts_chunk$set(
 
 ```{r setup}
 library(abninferencestudy)
+library(here)
 ```
 
 # Generate simulated data for a set of parameters
-```{r}
+```{r, eval=FALSE}
 # set the parameters to simulated data
 n <- 100 # number of observations
 p <- 8 # number of nodes in the graph
@@ -43,7 +44,7 @@ load(here::here("data", "n_100_p_8_nodedists_balanced_d_06_mp_3_graph2.Rdata"))
 ```
 
 # Generate simulated data for all possible combinations of parameters
-```{r}
+```{r, eval=FALSE}
 # set the parameters
 n_graphs <- 10 # number of graphs to simulate
 path.outfile <- here::here()
@@ -77,7 +78,7 @@ load(here::here("data", "n_100_p_8_nodedists_balanced_d_06_mp_3_graph2.Rdata"))
 
 # Generate simulated data with fixed Markov blanket size
 
-```{r}
+```{r, eval=FALSE}
 # set the parameters to simulated data
 n <- 100 # number of observations
 p <- 12 # number of nodes in the graph

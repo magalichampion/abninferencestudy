@@ -16,6 +16,7 @@ knitr::opts_chunk$set(
 
 ```{r setup}
 library(abninferencestudy)
+library(here)
 ```
 
 In this vignette, we describe how to use the function `EvaluatePerf()`. This function evaluates the predictive performance of ABN inference results by comparing it to the true data. It computes prediction scores (MSE for Gaussian, deviance for Poisson, Brier scores for bin/multi), accuracy (bin/multi), biases, and records computational time. It is designed to take the true data object and the predictions as inputs and return a summary of performance metrics for further analysis.
@@ -109,7 +110,7 @@ rm(
 
 For generating the figures, we need to go through all existing `abn_inference` objects.
 
-```{r}
+```{r heavy-simulation, eval=FALSE}
 # Extract the files
 file_names <- dir(path = here("results"), 
                        pattern = "^abn_inference")

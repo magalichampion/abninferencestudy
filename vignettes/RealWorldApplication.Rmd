@@ -1,5 +1,5 @@
 ---
-title: "Real-world Application on FCV data"
+title: "Real-world Application on FCV Data"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Real-world Application on FCV Data}
@@ -17,6 +17,7 @@ knitr::opts_chunk$set(
 ```{r setup}
 library(abninferencestudy)
 library(abn)
+library(here)
 ```
 
 In this vignette, we present the real-world application on the `FCV` dataset. 
@@ -44,7 +45,7 @@ FCV <- FCV[,names(dists)]
 
 We then use `ABN` to learn the DAG and fit the model parameters.
 
-```{r}
+```{r, eval=FALSE}
 rngSEED <- 12345L
 set.seed(rngSEED)
 
@@ -62,7 +63,7 @@ coef <- fitAbn(dagMP, method="mle")
 
 We then inspect model predictions for `FCV` under different evidence configurations alongside the corresponding empirical proportions.
 
-```{r}
+```{r, eval=FALSE}
 predictions <- predict(object = coef, data = FCV, hypothesis = "FCV", evidence = NULL)
 predictions$prediction_hypothesis
 
@@ -80,7 +81,7 @@ prop.table(table(FCV[intersect(which(FCV$Vaccinated=="0"),which(FCV$Gingivostoma
 
 We remove isolated nodes from the learned DAG, run local upstream-downstream inference across the five evidence configurations (`none`, `parents`, `children`, `spouses`, and `mb`), and save the resulting predictions and performance scores.
 
-```{r}
+```{r, eval=FALSE}
 DAG <- graph_from_adjacency_matrix(t(dagMP$dag))
 isolated_nodes <- V(DAG)[degree(DAG)==0]
 DAG_clean <- delete_vertices(DAG,V(DAG)[degree(DAG)==0])
@@ -148,7 +149,7 @@ save(Scores_FCV, file = file.path(here("results"),"Scores_FCV.Rdata"))
 
 Finally, we visualize the node-level prediction scores and classification accuracies across the five evidence configurations.
 
-```{r}
+```{r, eval=FALSE}
 plot_FCV(Scores_FCV, results_dir = here("results"), save_figure = TRUE)
 ```
 
