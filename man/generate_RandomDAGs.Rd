@@ -16,14 +16,14 @@ generate_RandomDAGs(
 \item{p_distrib}{List specifying the number of nodes per distribution
 and multinomial levels.}
 
+\item{max_parents}{Numeric. Maximal number of parents in the graph.}
+
 \item{d}{Numeric. Density level (proportion of edges to keep in the graph, between 0 and 1).}
 
 \item{nbr_graphs}{Integer. Number of random DAGs to generate.}
 
 \item{MB}{List. Controls Markov blanket size restrictions. Contains \code{MB_size} (desired size)
 and \code{node} (target node name). Defaults to \code{list(MB_size = NULL, node = NULL)}.}
-
-\item{max_parents.}{Numeric. Maximal number of parents in the graph.}
 }
 \value{
 A list of adjacency matrices, each representing a DAG. Each matrix has

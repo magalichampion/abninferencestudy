@@ -28,7 +28,7 @@ the simulation is valid according to predefined rules.
 \details{
 Checks include:
 \itemize{
-\item Connectivity constraint: Ensures the density \code{d} yields enough edges to guarantee a connected graph ($\ge p - 1$ edges).
+\item Connectivity constraint: Ensures the density \code{d} yields enough edges to guarantee a connected graph ($>= p - 1$ edges).
 \item Parent capacity constraint: Verifies that the required number of edges does not exceed the maximum capacity imposed by \code{max_parents}.
 \item Lower-triangular geometry limit: Checks that the edge count does not exceed the absolute maximum capacity of the lower-triangular adjacency matrix layout.
 \item Valid parameter range: Ensures that \code{max_parents} does not exceed \code{p - 1}.
